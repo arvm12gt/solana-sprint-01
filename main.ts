@@ -190,8 +190,17 @@ await runBars({
           buyBudget -= spend;
           const cl = closes.get(sym) ?? [];
           const px = cl[cl.length - 1];
-          if (px !== undefined && !entryPx.has(sym)) {
-            entryPx.set(sym, px); peakPx.set(sym, px); entryBar.set(sym, seq);
+          if (px !== undefined) {
+            if (!entryPx.has(sym)) {
+              entryPx.set(sym, px); peakPx.set(sym, px); entryBar.set(sym, seq);
+            } else if (cur > 0) {
+              // Top-up: blend the entry reference toward the new fill so
+              // the stop/take levels track the position's average cost,
+              // not only its first tranche.
+              const blended = (entryPx.get(sym)! * cur + px * spend) / (cur + spend);
+              entryPx.set(sym, blended);
+              peakPx.set(sym, Math.max(peakPx.get(sym) ?? px, px));
+            }
           }
         }
       }
